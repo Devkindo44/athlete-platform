@@ -11,11 +11,11 @@ export function hasRole(
   return allowedRoles.includes(userRole as UserRole);
 }
 
-export async function requireSession() {
+export async function requireSession(loginRedirectTo = "/fr/login") {
   const session = await auth();
 
   if (!session?.user) {
-    redirect("/login");
+    redirect(loginRedirectTo);
   }
 
   return session;
@@ -23,9 +23,10 @@ export async function requireSession() {
 
 export async function requireRole(
   allowedRoles: UserRole[],
-  unauthorizedRedirectTo = "/"
+  unauthorizedRedirectTo = "/fr",
+  loginRedirectTo = "/fr/login"
 ) {
-  const session = await requireSession();
+  const session = await requireSession(loginRedirectTo);
 
   if (!hasRole(session.user.role, allowedRoles)) {
     redirect(unauthorizedRedirectTo);

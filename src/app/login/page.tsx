@@ -1,85 +1,65 @@
-"use client";
-
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { redirect } from "next/navigation";
+import { signIn } from "@/features/auth/auth";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  async function handleLogin(formData: FormData) {
+    "use server";
+    const email = String(formData.get("email") ?? "");
+    const password = String(formData.get("password") ?? "");
+    const redirectTo = String(formData.get("redirectTo") ?? "/fr/admin");
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    try {
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      });
-
-      if (result?.error) {
-        setError("Identifiants invalides.");
-        return;
-      }
-
-      router.push("/");
-      router.refresh();
-    } catch {
-      setError("Une erreur est survenue lors de la connexion.");
-    } finally {
-      setLoading(false);
-    }
+    await signIn("credentials", {
+      email,
+      password,
+      redirectTo,
+    });
+    redirect(redirectTo);
   }
 
   return (
-    <main className="mx-auto max-w-md p-8 space-y-6">
-      <h1 className="text-2xl font-bold">Connexion</h1>
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
+      <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6 text-neutral-100">
+        <h1 className="text-xl font-bold">Connexion</h1>
+        <p className="mt-1 text-sm text-neutral-400">
+          Connectez-vous avec votre compte (ex. <code>athlete@test.com</code>).
+        </p>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1">
-          <label htmlFor="email" className="block text-sm font-medium">
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded border px-3 py-2 text-black"
-          />
-        </div>
+        <form action={handleLogin} className="mt-6 space-y-4">
+          <input type="hidden" name="redirectTo" value="/fr/admin" />
 
-        <div className="space-y-1">
-          <label htmlFor="password" className="block text-sm font-medium">
-            Mot de passe
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded border px-3 py-2 text-black"
-          />
-        </div>
+          <div>
+            <label className="block text-sm font-medium text-neutral-300">
+              Email
+            </label>
+            <input
+              type="email"
+              name="email"
+              required
+              defaultValue="athlete@test.com"
+              className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white"
+            />
+          </div>
 
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          <div>
+            <label className="block text-sm font-medium text-neutral-300">
+              Mot de passe
+            </label>
+            <input
+              type="password"
+              name="password"
+              required
+              className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white"
+            />
+          </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50"
-        >
-          {loading ? "Connexion..." : "Se connecter"}
-        </button>
-      </form>
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-neutral-950 hover:bg-amber-300"
+          >
+            Se connecter
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
