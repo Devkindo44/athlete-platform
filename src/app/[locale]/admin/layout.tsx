@@ -2,6 +2,7 @@ import { ReactNode, Suspense } from 'react';
 import Link from 'next/link';
 import { requireRole } from '@/features/auth/rbac';
 import { LogoutButton } from '@/features/auth/components/LogoutButton';
+import { connection } from 'next/server';
 export const instant = false
 
 interface AdminLayoutProps {
@@ -22,6 +23,7 @@ export default async function AdminLayout({
   children,
   params,
 }: AdminLayoutProps) {
+  await connection();
   const { locale } = await params;
   const session = await requireRole(['ADMIN'], `/${locale}`, `/${locale}/login`);
 

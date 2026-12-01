@@ -1,9 +1,11 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { getAdminDonationsSummary } from '@/features/admin/operations-queries';
 import { updateDonationStatusAction } from '@/features/admin/operations-actions';
 
 interface AdminDonationsPageProps {
   params: Promise<{ locale: string }>;
+
 }
 
 function formatAmount(amountCents: number, currency: string, locale: string) {
@@ -16,6 +18,7 @@ function formatAmount(amountCents: number, currency: string, locale: string) {
 async function AdminDonationsContent({
   params,
 }: AdminDonationsPageProps) {
+  await connection();
   const { locale } = await params;
   const { donations, totalAmountCents, succeededCount } =
     await getAdminDonationsSummary(locale);
