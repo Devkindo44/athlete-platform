@@ -2,6 +2,7 @@ import { ReactNode, Suspense } from 'react';
 import Link from 'next/link';
 import { requireRole } from '@/features/auth/rbac';
 import { LogoutButton } from '@/features/auth/components/LogoutButton';
+export const instant = false
 
 interface AdminLayoutProps {
   children: ReactNode;

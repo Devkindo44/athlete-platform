@@ -7,6 +7,7 @@ import {
   type AthleteProfileFormInitialData,
 } from "@/features/athlete-profile/components/athlete-profile-form";
 import { SubscriptionPlans } from "@/features/billing/components/subscription-plans";
+export const instant = false
 
 const PROFILE_ROLES = ["ATHLETE", "COACH", "ADMIN"] as const;
 

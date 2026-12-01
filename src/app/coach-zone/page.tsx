@@ -1,8 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireRole } from "@/features/auth/rbac";
 import { getAllAthleteProfilesWithUsers } from "@/features/athlete-profile/queries";
 
-export default async function CoachZonePage() {
+export const instant = false;
+
+async function CoachZoneContent() {
   const session = await requireRole(["COACH", "ADMIN"]);
   const profiles = await getAllAthleteProfilesWithUsers();
 
@@ -88,5 +91,19 @@ export default async function CoachZonePage() {
         )}
       </section>
     </main>
+  );
+}
+
+export default function CoachZonePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="p-8 text-sm text-gray-500">
+          Chargement de l&apos;espace coach &amp; admin...
+        </main>
+      }
+    >
+      <CoachZoneContent />
+    </Suspense>
   );
 }

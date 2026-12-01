@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { cacheLife } from 'next/cache';
 import { requireRole } from '@/features/auth/rbac';
 import { db } from '@/prisma/db';
 import { MediaAssetCreateForm } from '@/features/admin/MediaAssetCreateForm';
@@ -6,9 +8,9 @@ interface AdminMediaPageProps {
   params: Promise<{ locale: string }>;
 }
 
-export default async function AdminMediaPage({ params }: AdminMediaPageProps) {
-  const { locale } = await params;
-  await requireRole(['ADMIN'], `/${locale}`, `/${locale}/login`);
+async function loadAdminMediaData() {
+  'use cache';
+  cacheLife('minutes');
 
   const ormPublic = (db as any)?.orm?.public;
   const [competitions, mediaAssets] = await Promise.all([
@@ -23,9 +25,23 @@ export default async function AdminMediaPage({ params }: AdminMediaPageProps) {
     })
   );
 
-  const mediaList = (Array.isArray(mediaAssets) ? mediaAssets : []).slice(
-    -10
-  );
+  const mediaList = (Array.isArray(mediaAssets) ? mediaAssets : [])
+    .slice(-10)
+    .map((m: any) => ({
+      id: Number(m.id),
+      streamKey: String(m.streamKey ?? ''),
+      type: String(m.type ?? ''),
+      accessTier: String(m.accessTier ?? ''),
+    }));
+
+  return { compOptions, mediaList };
+}
+
+async function AdminMediaContent({ params }: AdminMediaPageProps) {
+  const { locale } = await params;
+  await requireRole(['ADMIN'], `/${locale}`, `/${locale}/login`);
+
+  const { compOptions, mediaList } = await loadAdminMediaData();
 
   return (
     <div className="space-y-8">
@@ -46,7 +62,7 @@ export default async function AdminMediaPage({ params }: AdminMediaPageProps) {
           <p className="mt-2 text-sm text-neutral-400">Aucun média enregistré.</p>
         ) : (
           <ul className="mt-4 divide-y divide-neutral-800 text-sm text-neutral-200">
-            {mediaList.map((m: any) => (
+            {mediaList.map((m) => (
               <li key={m.id} className="flex items-center justify-between py-2.5">
                 <span>
                   Média #{m.id} · {m.streamKey}
@@ -60,5 +76,19 @@ export default async function AdminMediaPage({ params }: AdminMediaPageProps) {
         )}
       </section>
     </div>
+  );
+}
+
+export default function AdminMediaPage({ params }: AdminMediaPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6 text-sm text-neutral-400">
+          Chargement des médias et traductions...
+        </div>
+      }
+    >
+      <AdminMediaContent params={params} />
+    </Suspense>
   );
 }

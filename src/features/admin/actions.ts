@@ -10,9 +10,30 @@ export interface AdminActionState {
   error?: string;
 }
 
+type AccessTier = 'PUBLIC' | 'GOLD' | 'PREMIUM';
+type MediaAssetType = 'VIDEO' | 'PHOTO' | 'COMPETITION_LINK';
+
 const SUPPORTED_LOCALES = ['fr', 'en', 'es'] as const;
-const VALID_ACCESS_TIERS = ['PUBLIC', 'GOLD', 'PREMIUM'] as const;
-const VALID_MEDIA_TYPES = ['VIDEO', 'PHOTO', 'COMPETITION_LINK'] as const;
+const VALID_ACCESS_TIERS: readonly AccessTier[] = ['PUBLIC', 'GOLD', 'PREMIUM'];
+const VALID_MEDIA_TYPES: readonly MediaAssetType[] = [
+  'VIDEO',
+  'PHOTO',
+  'COMPETITION_LINK',
+];
+
+function normalizeAccessTier(raw: string): AccessTier {
+  const upper = raw.trim().toUpperCase();
+  return (VALID_ACCESS_TIERS as readonly string[]).includes(upper)
+    ? (upper as AccessTier)
+    : 'PUBLIC';
+}
+
+function normalizeMediaType(raw: string): MediaAssetType {
+  const upper = raw.trim().toUpperCase();
+  return (VALID_MEDIA_TYPES as readonly string[]).includes(upper)
+    ? (upper as MediaAssetType)
+    : 'VIDEO';
+}
 
 function slugify(input: string): string {
   return input
@@ -53,10 +74,9 @@ export async function upsertCompetitionAction(
   const resultSummary = String(formData.get('resultSummary') ?? '').trim() || null;
   const externalUrl = String(formData.get('externalUrl') ?? '').trim() || null;
   const streamUrl = String(formData.get('streamUrl') ?? '').trim() || null;
-  const rawTier = String(formData.get('accessTier') ?? 'PUBLIC').toUpperCase();
-  const accessTier = VALID_ACCESS_TIERS.includes(rawTier as (typeof VALID_ACCESS_TIERS)[number])
-    ? rawTier
-    : 'PUBLIC';
+  const accessTier: AccessTier = normalizeAccessTier(
+    String(formData.get('accessTier') ?? 'PUBLIC')
+  );
   const isPublished = formData.get('isPublished') === 'on' || formData.get('isPublished') === 'true';
 
   if (!title || !slug || !location || !country || !eventDateRaw) {
@@ -163,23 +183,22 @@ export async function createMediaAssetAction(
   const competitionIdRaw = String(formData.get('competitionId') ?? '').trim();
   const competitionId = competitionIdRaw ? Number(competitionIdRaw) : null;
 
-  const rawType = String(formData.get('type') ?? 'VIDEO').toUpperCase();
-  const type = VALID_MEDIA_TYPES.includes(rawType as (typeof VALID_MEDIA_TYPES)[number])
-    ? rawType
-    : 'VIDEO';
+  const type: MediaAssetType = normalizeMediaType(
+    String(formData.get('type') ?? 'VIDEO')
+  );
 
-  const rawTier = String(formData.get('accessTier') ?? 'PUBLIC').toUpperCase();
-  const accessTier = VALID_ACCESS_TIERS.includes(rawTier as (typeof VALID_ACCESS_TIERS)[number])
-    ? rawTier
-    : 'PUBLIC';
+  const accessTier: AccessTier = normalizeAccessTier(
+    String(formData.get('accessTier') ?? 'PUBLIC')
+  );
 
   const streamKey =
     String(formData.get('streamKey') ?? '').trim() || `media-${Date.now()}`;
-  const playbackUrl = String(formData.get('playbackUrl') ?? '').trim() || null;
-  const thumbnailUrl = String(formData.get('thumbnailUrl') ?? '').trim() || null;
+  const playbackUrl =
+  String(formData.get('playbackUrl') ?? '').trim() || '';
+  const thumbnailUrl = String(formData.get('thumbnailUrl') ?? '').trim() || undefined;
   const durationRaw = String(formData.get('durationSec') ?? '').trim();
   const durationSec = durationRaw ? Math.max(0, Number(durationRaw)) : null;
-  const sport = String(formData.get('sport') ?? 'Athlétisme').trim() || null;
+  const sport = String(formData.get('sport') ?? 'Athlétisme').trim() || 'Athlétisme';
   const isPublished = formData.get('isPublished') === 'on' || formData.get('isPublished') === 'true';
 
   const titleFr = String(formData.get('title_fr') ?? '').trim();

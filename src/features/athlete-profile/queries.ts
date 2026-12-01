@@ -1,13 +1,10 @@
+import { cacheLife } from "next/cache";
 import { db } from "@/prisma/db";
 import { requireRole } from "@/features/auth/rbac";
 
-export async function getMyAthleteProfiles() {
-  const session = await requireRole(["ATHLETE", "COACH", "ADMIN"]);
-  const userId = Number(session.user.id);
-
-  if (!Number.isInteger(userId) || userId <= 0) {
-    throw new Error("Identifiant utilisateur invalide dans la session.");
-  }
+async function loadMyAthleteProfiles(userId: number) {
+  "use cache";
+  cacheLife("minutes");
 
   const profiles = await db.orm.public.AthleteProfile
     .where({ userId })
@@ -16,8 +13,9 @@ export async function getMyAthleteProfiles() {
   return [...profiles].sort((a, b) => Number(a.id) - Number(b.id));
 }
 
-export async function getAllAthleteProfilesWithUsers() {
-  await requireRole(["COACH", "ADMIN"]);
+async function loadAllAthleteProfilesWithUsers() {
+  "use cache";
+  cacheLife("minutes");
 
   const profiles = await db.orm.public.AthleteProfile.all();
 
@@ -42,12 +40,9 @@ export async function getAllAthleteProfilesWithUsers() {
   });
 }
 
-export async function getAthleteProfileById(profileId: number) {
-  await requireRole(["COACH", "ADMIN"]);
-
-  if (!Number.isInteger(profileId) || profileId <= 0) {
-    return null;
-  }
+async function loadAthleteProfileById(profileId: number) {
+  "use cache";
+  cacheLife("minutes");
 
   const profile = await db.orm.public.AthleteProfile
     .where({ id: profileId })
@@ -67,4 +62,30 @@ export async function getAthleteProfileById(profileId: number) {
     athleteEmail: user?.email ?? "",
     athleteRole: user?.role ?? "ATHLETE",
   };
+}
+
+export async function getMyAthleteProfiles() {
+  const session = await requireRole(["ATHLETE", "COACH", "ADMIN"]);
+  const userId = Number(session.user.id);
+
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw new Error("Identifiant utilisateur invalide dans la session.");
+  }
+
+  return loadMyAthleteProfiles(userId);
+}
+
+export async function getAllAthleteProfilesWithUsers() {
+  await requireRole(["COACH", "ADMIN"]);
+  return loadAllAthleteProfilesWithUsers();
+}
+
+export async function getAthleteProfileById(profileId: number) {
+  await requireRole(["COACH", "ADMIN"]);
+
+  if (!Number.isInteger(profileId) || profileId <= 0) {
+    return null;
+  }
+
+  return loadAthleteProfileById(profileId);
 }

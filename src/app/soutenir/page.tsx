@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/prisma/db";
 import { DonationForm } from "@/features/donations/components/donation-form";
+export const instant = false;
 
 type SoutenirPageProps = {
   searchParams: Promise<{ donation?: string }>;

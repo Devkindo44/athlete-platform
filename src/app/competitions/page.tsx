@@ -3,10 +3,12 @@ import {
   getPublishedCompetitionsWithMedia,
   getViewerAccessTier,
 } from "@/features/media/service";
+export const instant = false;
 
 export default async function CompetitionsPage() {
   const { tier: viewerTier, role: viewerRole } = await getViewerAccessTier();
   const competitions = await getPublishedCompetitionsWithMedia("fr");
+  
 
   return (
     <main className="p-8 max-w-5xl mx-auto space-y-8">

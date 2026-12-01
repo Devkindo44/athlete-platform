@@ -11,7 +11,7 @@ export function getStripe(): Stripe {
 
   if (!stripeClient) {
     stripeClient = new Stripe(secretKey, {
-      apiVersion: "2026-02-25.clover",
+      apiVersion: "2026-11-18.endive",
     });
   }
 

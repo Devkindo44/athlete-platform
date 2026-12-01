@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { connection } from 'next/server';
 import Link from 'next/link';
 import { getAdminOverviewData } from '@/features/admin/queries';
 
@@ -5,9 +7,10 @@ interface AdminDashboardPageProps {
   params: Promise<{ locale: string }>;
 }
 
-export default async function AdminDashboardPage({
+async function AdminDashboardContent({
   params,
 }: AdminDashboardPageProps) {
+  await connection();
   const { locale } = await params;
   const { kpis, recentCompetitions, recentSubscriptions } =
     await getAdminOverviewData();
@@ -71,7 +74,6 @@ export default async function AdminDashboardPage({
         </div>
       </header>
 
-      {/* Grille KPI */}
       <section aria-label="Indicateurs clés" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {kpiCards.map((card) => (
           <Link
@@ -90,7 +92,6 @@ export default async function AdminDashboardPage({
         ))}
       </section>
 
-      {/* Aperçus récents */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -176,5 +177,15 @@ export default async function AdminDashboardPage({
         </section>
       </div>
     </div>
+  );
+}
+
+export default function AdminDashboardPage({
+  params,
+}: AdminDashboardPageProps) {
+  return (
+    <Suspense fallback={<div className="p-6 text-sm text-neutral-400">Chargement…</div>}>
+      <AdminDashboardContent params={params} />
+    </Suspense>
   );
 }

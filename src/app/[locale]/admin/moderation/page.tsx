@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { getAdminModerationPosts } from '@/features/admin/operations-queries';
 import { moderatePostAction } from '@/features/admin/operations-actions';
 
@@ -5,7 +6,7 @@ interface AdminModerationPageProps {
   params: Promise<{ locale: string }>;
 }
 
-export default async function AdminModerationPage({
+async function AdminModerationContent({
   params,
 }: AdminModerationPageProps) {
   const { locale } = await params;
@@ -86,5 +87,21 @@ export default async function AdminModerationPage({
         )}
       </section>
     </div>
+  );
+}
+
+export default function AdminModerationPage({
+  params,
+}: AdminModerationPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6 text-sm text-neutral-400">
+          Chargement de la modération...
+        </div>
+      }
+    >
+      <AdminModerationContent params={params} />
+    </Suspense>
   );
 }

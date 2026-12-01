@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { getAdminSubscriptionsList } from '@/features/admin/operations-queries';
 import { updateSubscriptionAction } from '@/features/admin/operations-actions';
 
@@ -5,9 +7,10 @@ interface AdminSubscriptionsPageProps {
   params: Promise<{ locale: string }>;
 }
 
-export default async function AdminSubscriptionsPage({
+async function AdminSubscriptionsContent({
   params,
 }: AdminSubscriptionsPageProps) {
+  await connection();
   const { locale } = await params;
   const subscriptions = await getAdminSubscriptionsList(locale);
 
@@ -104,5 +107,15 @@ export default async function AdminSubscriptionsPage({
         )}
       </section>
     </div>
+  );
+}
+
+export default function AdminSubscriptionsPage({
+  params,
+}: AdminSubscriptionsPageProps) {
+  return (
+    <Suspense fallback={<div className="p-6 text-sm text-neutral-400">Chargement…</div>}>
+      <AdminSubscriptionsContent params={params} />
+    </Suspense>
   );
 }

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { getAdminDonationsSummary } from '@/features/admin/operations-queries';
 import { updateDonationStatusAction } from '@/features/admin/operations-actions';
 
@@ -12,7 +13,7 @@ function formatAmount(amountCents: number, currency: string, locale: string) {
   }).format(amountCents / 100);
 }
 
-export default async function AdminDonationsPage({
+async function AdminDonationsContent({
   params,
 }: AdminDonationsPageProps) {
   const { locale } = await params;
@@ -96,5 +97,21 @@ export default async function AdminDonationsPage({
         )}
       </section>
     </div>
+  );
+}
+
+export default function AdminDonationsPage({
+  params,
+}: AdminDonationsPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6 text-sm text-neutral-400">
+          Chargement du suivi des dons...
+        </div>
+      }
+    >
+      <AdminDonationsContent params={params} />
+    </Suspense>
   );
 }

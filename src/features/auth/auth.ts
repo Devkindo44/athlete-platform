@@ -4,6 +4,8 @@ import bcrypt from "bcryptjs";
 import { db } from "../../prisma/db";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
+  secret: process.env.AUTH_SECRET,
   session: { strategy: "jwt" },
   providers: [
     Credentials({
@@ -23,25 +25,33 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const user = await db.orm.public.User
-          .whereUnique({ email: rawEmail })
-          .first();
+        try {
+          const user = await db.orm.public.User
+            .whereUnique({ email: rawEmail })
+            .first();
 
-        if (!user || !user.passwordHash) {
+          if (!user || !user.passwordHash) {
+            return null;
+          }
+
+          const isValidPassword = await bcrypt.compare(
+            password,
+            user.passwordHash
+          );
+          if (!isValidPassword) {
+            return null;
+          }
+
+          return {
+            id: String(user.id),
+            email: user.email,
+            name: user.name ?? user.username ?? user.email,
+            role: user.role,
+          };
+        } catch (err) {
+          console.error("[auth:authorize] Erreur lors de la vérification :", err);
           return null;
         }
-
-        const isValidPassword = await bcrypt.compare(password, user.passwordHash);
-        if (!isValidPassword) {
-          return null;
-        }
-
-        return {
-          id: String(user.id),
-          email: user.email,
-          name: user.name ?? user.username ?? user.email,
-          role: user.role,
-        };
       },
     }),
   ],

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { resolveLocale } from "@/features/i18n/dictionaries";
 import { getDictionary, formatMessage } from "@/features/i18n/dictionaries";
 import {
@@ -6,16 +7,19 @@ import {
   getViewerAccessTier,
 } from "@/features/media/service";
 
+export const instant = false;
+
 export default async function LocalizedCompetitionsPage({
   params,
 }: {
   params: Promise<{ locale: string }>;
 }) {
+  await connection();
   const { locale: rawLocale } = await params;
   const locale = resolveLocale(rawLocale);
   const t = getDictionary(locale);
 
-  const { tier: viewerTier, role: viewerRole } = await getViewerAccessTier();
+  const { tier: viewerTier } = await getViewerAccessTier();
   const competitions = await getPublishedCompetitionsWithMedia(locale);
 
   return (

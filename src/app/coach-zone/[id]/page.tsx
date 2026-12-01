@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/features/auth/rbac";
@@ -7,9 +8,7 @@ type AthleteDetailPageProps = {
   params: Promise<{ id: string }>;
 };
 
-export default async function AthleteDetailPage({
-  params,
-}: AthleteDetailPageProps) {
+async function AthleteDetailContent({ params }: AthleteDetailPageProps) {
   await requireRole(["COACH", "ADMIN"]);
 
   const { id } = await params;
@@ -78,5 +77,19 @@ export default async function AthleteDetailPage({
         </p>
       </section>
     </main>
+  );
+}
+
+export default function AthleteDetailPage({ params }: AthleteDetailPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="p-8 max-w-3xl text-sm text-gray-500">
+          Chargement du profil athlète...
+        </main>
+      }
+    >
+      <AthleteDetailContent params={params} />
+    </Suspense>
   );
 }

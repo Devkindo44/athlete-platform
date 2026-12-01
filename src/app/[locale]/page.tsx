@@ -1,37 +1,46 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getDictionary, resolveLocale } from "@/features/i18n/dictionaries";
-import { LanguageSwitcher } from "@/features/i18n/components/language-switcher";
 
-export default async function LocaleHomePage({
+async function LocaleHomeContent({
   params,
 }: {
   params: Promise<{ locale: string }>;
 }) {
   const { locale: rawLocale } = await params;
   const locale = resolveLocale(rawLocale);
-  const t = getDictionary(locale);
+  const dict = getDictionary(locale);
 
   return (
-    <main className="p-8 max-w-4xl mx-auto space-y-6">
-      <header className="flex items-center justify-between border-b pb-4">
-        <h1 className="text-2xl font-bold">Athlete Platform</h1>
-        <Suspense fallback={<div className="h-7 w-24 rounded border bg-gray-100" />}>
-          <LanguageSwitcher currentLocale={locale} />
-        </Suspense>
-      </header>
-
-      <nav className="flex flex-wrap gap-4 text-sm">
-        <Link href={`/${locale}/competitions`} className="underline font-medium">
-          {t.nav.competitions}
+    <main className="mx-auto max-w-4xl space-y-6 p-6">
+      <h1 className="text-2xl font-bold">{dict.nav.dashboard}</h1>
+      <p className="text-sm text-neutral-600">{dict.donations.subtitle}</p>
+      <div className="flex flex-wrap gap-3">
+        <Link
+          href={`/${locale}/competitions`}
+          className="rounded border px-4 py-2 text-sm font-medium"
+        >
+          {dict.nav.competitions}
         </Link>
-        <Link href="/dashboard" className="underline">
-          {t.nav.dashboard}
+        <Link
+          href={`/${locale}/admin`}
+          className="rounded border px-4 py-2 text-sm font-medium"
+        >
+          {dict.nav.coachZone}
         </Link>
-        <Link href="/soutenir" className="underline">
-          {t.nav.support}
-        </Link>
-      </nav>
+      </div>
     </main>
+  );
+}
+
+export default function LocaleHomePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="p-6">Chargement…</div>}>
+      <LocaleHomeContent params={params} />
+    </Suspense>
   );
 }

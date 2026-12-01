@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from 'next/cache';
 import { db } from '@/prisma/db';
 import { requireRole } from '@/features/auth/rbac';
 
@@ -35,14 +36,37 @@ export interface AdminModerationPostRow {
   createdAt: Date;
 }
 
+function getPgErrorCode(err: unknown): string | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const e = err as {
+    code?: string;
+    sqlState?: string;
+    cause?: { code?: string; sqlState?: string };
+  };
+  return e.code ?? e.sqlState ?? e.cause?.code ?? e.cause?.sqlState;
+}
+
+function isUndefinedTableError(err: unknown): boolean {
+  if (getPgErrorCode(err) === '42P01') return true;
+  const message =
+    err instanceof Error
+      ? `${err.message} ${err.cause instanceof Error ? err.cause.message : ''}`
+      : String(err ?? '');
+  return message.includes('42P01') || /relation ".*" does not exist/i.test(message);
+}
+
 async function safeAll(
   label: string,
-  queryFn: () => Promise<any[]>
+  queryFn: () => Promise<any[]>,
+  options?: { ignoreMissingTable?: boolean }
 ): Promise<any[]> {
   try {
     const rows = await queryFn();
     return Array.isArray(rows) ? rows : [];
   } catch (err) {
+    if (options?.ignoreMissingTable && isUndefinedTableError(err)) {
+      return [];
+    }
     console.error(`[operations-queries:${label}]`, err);
     return [];
   }
@@ -52,16 +76,15 @@ function sortByIdDesc(rows: any[]): any[] {
   return [...rows].sort((a, b) => Number(b?.id ?? 0) - Number(a?.id ?? 0));
 }
 
-export async function getAdminSubscriptionsList(
-  locale = 'fr'
-): Promise<AdminSubscriptionRow[]> {
-  await requireRole(['ADMIN'], `/${locale}`, `/${locale}/login`);
+async function loadSubscriptionsListData(): Promise<AdminSubscriptionRow[]> {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('admin-subscriptions');
 
   const ormPublic = (db as any)?.orm?.public;
   const [subscriptions, users] = await Promise.all([
     safeAll('Subscription', async () => {
       const rows = await ormPublic.Subscription.all();
-      console.log('[getAdminSubscriptionsList] raw subscriptions:', rows);
       return sortByIdDesc(rows);
     }),
     safeAll('User', () => ormPublic.User.all()),
@@ -91,22 +114,27 @@ export async function getAdminSubscriptionsList(
   });
 }
 
-export async function getAdminDonationsSummary(locale = 'fr'): Promise<{
+async function loadDonationsSummaryData(): Promise<{
   donations: AdminDonationRow[];
   totalAmountCents: number;
   succeededCount: number;
 }> {
-  await requireRole(['ADMIN'], `/${locale}`, `/${locale}/login`);
+  'use cache';
+  cacheLife('minutes');
 
   const ormPublic = (db as any)?.orm?.public;
   if (!ormPublic?.Donation) {
     return { donations: [], totalAmountCents: 0, succeededCount: 0 };
   }
 
-  const rows = await safeAll('Donation', async () => {
-    const list = await ormPublic.Donation.all();
-    return sortByIdDesc(list);
-  });
+  const rows = await safeAll(
+    'Donation',
+    async () => {
+      const list = await ormPublic.Donation.all();
+      return sortByIdDesc(list);
+    },
+    { ignoreMissingTable: true }
+  );
 
   const donations: AdminDonationRow[] = rows.map((d: any) => ({
     id: Number(d.id),
@@ -129,10 +157,9 @@ export async function getAdminDonationsSummary(locale = 'fr'): Promise<{
   };
 }
 
-export async function getAdminModerationPosts(
-  locale = 'fr'
-): Promise<AdminModerationPostRow[]> {
-  await requireRole(['ADMIN'], `/${locale}`, `/${locale}/login`);
+async function loadModerationPostsData(): Promise<AdminModerationPostRow[]> {
+  'use cache';
+  cacheLife('minutes');
 
   const ormPublic = (db as any)?.orm?.public;
   const [posts, users] = await Promise.all([
@@ -166,4 +193,27 @@ export async function getAdminModerationPosts(
       createdAt: new Date(p.createdAt ?? Date.now()),
     };
   });
+}
+
+export async function getAdminSubscriptionsList(
+  locale = 'fr'
+): Promise<AdminSubscriptionRow[]> {
+  await requireRole(['ADMIN'], `/${locale}`, `/${locale}/login`);
+  return loadSubscriptionsListData();
+}
+
+export async function getAdminDonationsSummary(locale = 'fr'): Promise<{
+  donations: AdminDonationRow[];
+  totalAmountCents: number;
+  succeededCount: number;
+}> {
+  await requireRole(['ADMIN'], `/${locale}`, `/${locale}/login`);
+  return loadDonationsSummaryData();
+}
+
+export async function getAdminModerationPosts(
+  locale = 'fr'
+): Promise<AdminModerationPostRow[]> {
+  await requireRole(['ADMIN'], `/${locale}`, `/${locale}/login`);
+  return loadModerationPostsData();
 }
